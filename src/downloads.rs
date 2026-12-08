@@ -101,11 +101,22 @@ static STATE: LazyLock<RwLock<State>> =
     LazyLock::new(|| RwLock::new(State { index: HashMap::new(), file: PathBuf::new(), folder: default_folder(), per_list: false, file_lyrics: FileLyrics::Synced, format: FileFormat::Aac, opus_only: false, gone: HashSet::new(), saved: Vec::new(), by_video: HashMap::new() }));
 
 /// Music\ytm-rs.
+///
+/// On Android there is no shared "Music" folder to write in without the user's say-so:
+/// the songs go in the app's own folder, and a copy of each is published to the
+/// device's music library (see `publish`), which is where the user sees them.
 pub fn default_folder() -> PathBuf {
-    let base = directories::UserDirs::new()
-        .and_then(|u| u.audio_dir().map(Path::to_path_buf).or_else(|| Some(u.home_dir().join("Music"))))
-        .unwrap_or_else(|| PathBuf::from("."));
-    base.join("ytm-rs")
+    #[cfg(target_os = "android")]
+    {
+        crate::android::downloads_dir()
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let base = directories::UserDirs::new()
+            .and_then(|u| u.audio_dir().map(Path::to_path_buf).or_else(|| Some(u.home_dir().join("Music"))))
+            .unwrap_or_else(|| PathBuf::from("."));
+        base.join("ytm-rs")
+    }
 }
 
 /// What a downloaded file's lyrics tag holds.
@@ -175,7 +186,10 @@ pub fn init(data_dir: &Path, folder: &str, per_list: bool, file_lyrics: FileLyri
     st.index = index;
     st.relink();
     st.file = file;
-    st.folder = if folder.is_empty() { default_folder() } else { PathBuf::from(folder) };
+    // Android keeps the songs in the app's own folder: the shared storage is only
+    // reachable through the system's own file picker, and the songs are published to
+    // the music library from there anyway (see `publish`).
+    st.folder = if folder.is_empty() || cfg!(target_os = "android") { default_folder() } else { PathBuf::from(folder) };
     st.per_list = per_list;
     st.file_lyrics = file_lyrics;
     (st.format, st.opus_only) = (format, opus_only);
@@ -413,6 +427,11 @@ pub fn open_folder() {
 
 /// Open a folder in the file manager.
 pub fn open_dir(dir: &Path) {
+    // Android: the app's own folder can't be opened (a file:// URI isn't allowed from
+    // API 24 on), and the songs are in the device's music library anyway.
+    if cfg!(target_os = "android") {
+        return;
+    }
     // Quoted: unquoted, explorer reads a comma in it as the end of the folder.
     #[cfg(windows)]
     {
@@ -428,6 +447,13 @@ pub fn open_dir(dir: &Path) {
 
 /// Open the song's folder in Explorer with the file selected.
 pub fn show_file(path: &Path) {
+    // Android: no file manager can be pointed at the app's own folder, but the song is
+    // in the device's music library: it opens from there.
+    if cfg!(target_os = "android") {
+        #[cfg(target_os = "android")]
+        crate::android::open_file(path);
+        return;
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -1063,6 +1089,10 @@ pub fn save(t: &Track, audio: &[u8], duration_ms: u64, loudness_db: Option<f32>,
         std::fs::write(&part, &audio)?;
     }
     std::fs::rename(&part, &path)?;
+    // Android: a copy goes into the device's music library, which is where the user
+    // sees the song (the one here stays the app's own, to play it offline).
+    #[cfg(target_os = "android")]
+    crate::android::publish_file(&path);
     drop(_writing);
     {
         let mut st = STATE.write().unwrap();

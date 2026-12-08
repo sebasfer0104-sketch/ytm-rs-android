@@ -3030,18 +3030,25 @@ impl Backend {
                 self.feed_stream(feed).await?
             }
             Source::YtDlp | Source::YtDlpAfterBotCheck | Source::SafariHls => {
-                let session = self.api.account().ok_or_else(|| anyhow::anyhow!("sign in to play this song"))?;
-                let format = if source == Source::SafariHls { ytdlp::Format::SafariHls } else { ytdlp::Format::File };
-                let s = ytdlp::resolve(&self.http(), &self.data_dir, &session.cookie, video_id, format).await?;
-                // Cookies Google replaced while yt-dlp used the session.
-                self.api.keep(&session, s.replaced.iter().map(String::as_str));
-                if format == ytdlp::Format::SafariHls {
-                    let (segments, duration_ms) = crate::hls::safari_playlist(&self.http(), &s.url, &s.user_agent).await?;
-                    let (starts, urls) = segments.into_iter().unzip();
-                    ResolvedStream { media: stream::Media::TransportStream(urls), starts: Some(starts), size: 0, duration_ms, user_agent: s.user_agent, loudness_db: None, opus: false }
-                } else {
-                    // yt-dlp's JSON doesn't carry YouTube's loudness figure.
-                    ResolvedStream { media: stream::Media::File(s.url), starts: None, size: s.size, duration_ms: s.duration_ms, user_agent: s.user_agent, loudness_db: None, opus: false }
+                // Android has no bundled Node.js, so yt-dlp can't run there: the song
+                // plays only through a player the app doesn't have on a phone.
+                #[cfg(target_os = "android")]
+                anyhow::bail!("this song plays only through yt-dlp, which the Android build doesn't have");
+                #[cfg(not(target_os = "android"))]
+                {
+                    let session = self.api.account().ok_or_else(|| anyhow::anyhow!("sign in to play this song"))?;
+                    let format = if source == Source::SafariHls { ytdlp::Format::SafariHls } else { ytdlp::Format::File };
+                    let s = ytdlp::resolve(&self.http(), &self.data_dir, &session.cookie, video_id, format).await?;
+                    // Cookies Google replaced while yt-dlp used the session.
+                    self.api.keep(&session, s.replaced.iter().map(String::as_str));
+                    if format == ytdlp::Format::SafariHls {
+                        let (segments, duration_ms) = crate::hls::safari_playlist(&self.http(), &s.url, &s.user_agent).await?;
+                        let (starts, urls) = segments.into_iter().unzip();
+                        ResolvedStream { media: stream::Media::TransportStream(urls), starts: Some(starts), size: 0, duration_ms, user_agent: s.user_agent, loudness_db: None, opus: false }
+                    } else {
+                        // yt-dlp's JSON doesn't carry YouTube's loudness figure.
+                        ResolvedStream { media: stream::Media::File(s.url), starts: None, size: s.size, duration_ms: s.duration_ms, user_agent: s.user_agent, loudness_db: None, opus: false }
+                    }
                 }
             }
         })
