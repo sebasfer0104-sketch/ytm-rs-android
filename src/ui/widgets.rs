@@ -1349,8 +1349,7 @@ pub fn song_action_icons(ui: &mut Ui, t: &Track, liked: bool, acts: &mut Vec<Act
                     crate::downloads::show_file(&path);
                 }
             }
-            // No downloads in the Android build.
-            None if cfg!(target_os = "android") => {}
+            // The song isn't downloaded yet: the icon saves it.
             None => {
                 if icon(ui, icon::DOWNLOAD, crate::tr!("settings-download")) {
                     acts.push(Action::Download(t.clone()));

@@ -179,20 +179,16 @@ fn offline(app: &mut App, ui: &mut Ui) {
     });
     ui.add_space(20.0);
     let (retry, downloads) = (crate::tr!("ui-try-again"), LibTab::Downloads.label());
-    let show_downloads = !cfg!(target_os = "android");
     let gap = 8.0 + ui.spacing().item_spacing.x;
-    let row = widgets::pill_width(ui, retry, None)
-        + if show_downloads { gap + widgets::pill_width(ui, downloads, Some(icon::DOWNLOAD)) } else { 0.0 };
+    let row = widgets::pill_width(ui, retry, None) + gap + widgets::pill_width(ui, downloads, Some(icon::DOWNLOAD));
     let bottom = ui.horizontal(|ui| {
         ui.add_space(((ui.available_width() - row) / 2.0).max(0.0));
         if pill(ui, retry, None, false).clicked() {
             app.refresh();
         }
-        if show_downloads {
-            ui.add_space(8.0);
-            if pill(ui, downloads, Some(icon::DOWNLOAD), false).clicked() {
-                app.go(Page::Library(LibTab::Downloads));
-            }
+        ui.add_space(8.0);
+        if pill(ui, downloads, Some(icon::DOWNLOAD), false).clicked() {
+            app.go(Page::Library(LibTab::Downloads));
         }
     }).response.rect.bottom();
     if (bottom - top - height).abs() > 0.5 {
@@ -1644,7 +1640,7 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
         let podcasts = app.show_podcasts;
-        for t in LibTab::ALL.into_iter().filter(|t| (podcasts || *t != LibTab::Podcasts) && (!cfg!(target_os = "android") || !matches!(t, LibTab::Uploads | LibTab::Downloads))) {
+        for t in LibTab::ALL.into_iter().filter(|t| (podcasts || *t != LibTab::Podcasts) && (!cfg!(target_os = "android") || *t != LibTab::Uploads)) {
             if chip(ui, t.label(), tab == t).clicked() {
                 // Tabs swap in place (no history entry); the current one refreshes.
                 if tab == t {
@@ -1907,7 +1903,7 @@ impl SettingsTab {
         Self::About,
     ];
     #[cfg(target_os = "android")]
-    pub(super) const ALL: [Self; 9] = [
+    pub(super) const ALL: [Self; 10] = [
         Self::Playback,
         Self::Sound,
         Self::Equalizer,
@@ -1916,6 +1912,7 @@ impl SettingsTab {
         Self::Appearance,
         Self::Account,
         Self::General,
+        Self::Downloads,
         Self::About,
     ];
 
@@ -1937,7 +1934,7 @@ impl SettingsTab {
             (tr!("settings-group-listening"), &[Playback, Sound, Equalizer, Lyrics, Content]),
             (tr!("settings-group-look"), &[Appearance]),
             (tr!("settings-group-accounts"), &[Account]),
-            (tr!("settings-group-app"), &[General, About]),
+            (tr!("settings-group-app"), &[General, Downloads, About]),
         ]
     }
 
@@ -2789,12 +2786,17 @@ fn settings_downloads(app: &mut App, ui: &mut Ui) {
     settings_section(ui, tr!("settings-downloads"), None, Some(tr!("settings-downloads-note")), |ui| {
         let folder = crate::downloads::folder().display().to_string();
         setting_row(ui, tr!("settings-download-folder"), Some(&folder), |ui| {
-            if pill(ui, tr!("settings-change"), None, false).clicked() {
-                crate::downloads::pick_folder(ui.ctx());
-            }
-            ui.add_space(6.0);
-            if pill(ui, tr!("settings-open"), Some(icon::FOLDER_OPEN), false).clicked() {
-                crate::downloads::open_folder();
+            // Android: the folder is the app's own (Android gives an app no shared
+            // folder to pick without the system's own file picker), and it can't be
+            // opened either: the songs are in the device's music library.
+            if !cfg!(target_os = "android") {
+                if pill(ui, tr!("settings-change"), None, false).clicked() {
+                    crate::downloads::pick_folder(ui.ctx());
+                }
+                ui.add_space(6.0);
+                if pill(ui, tr!("settings-open"), Some(icon::FOLDER_OPEN), false).clicked() {
+                    crate::downloads::open_folder();
+                }
             }
         });
         divider(ui);
