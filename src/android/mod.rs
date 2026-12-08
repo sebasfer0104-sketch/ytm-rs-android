@@ -308,6 +308,29 @@ pub fn share_text(text: &str) {
     call("shareText", "(Ljava/lang/String;)V", |env| Ok(vec![jstr(env, text)?]));
 }
 
+/// Where the downloaded songs go: the app's own folder, `Music/ytm-rs` under it.
+///
+/// Android gives an app its own files folder without asking for any permission, and
+/// the shared storage is only reachable through the system's own picker (see
+/// `pick_folder`). The files are copied into the device's music library as well
+/// (`publish_file`), which is where the user sees them.
+pub fn downloads_dir() -> PathBuf {
+    data_dir().join("Music").join("ytm-rs")
+}
+
+/// Copy a downloaded song into the device's music library, so it shows up in any music
+/// player. The app keeps its own copy (it plays the song from there, offline).
+pub fn publish_file(path: &std::path::Path) {
+    let path = path.to_string_lossy().into_owned();
+    call("publishFile", "(Ljava/lang/String;)V", |env| Ok(vec![jstr(env, &path)?]));
+}
+
+/// Open a downloaded song with whatever app handles that kind of audio.
+pub fn open_file(path: &std::path::Path) {
+    let path = path.to_string_lossy().into_owned();
+    call("openFile", "(Ljava/lang/String;)V", |env| Ok(vec![jstr(env, &path)?]));
+}
+
 /// The safe area's margins in pixels (left, top, right, bottom), from `Bridge.onInsets`.
 static INSETS: [std::sync::atomic::AtomicU32; 4] = [const { std::sync::atomic::AtomicU32::new(0) }; 4];
 
