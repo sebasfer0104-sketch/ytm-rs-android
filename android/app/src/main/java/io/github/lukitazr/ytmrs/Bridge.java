@@ -62,6 +62,16 @@ public final class Bridge {
         });
     }
 
+    /** Copy a downloaded song into the device's music library, where the user sees it. */
+    public static void publishFile(String path) {
+        main.post(() -> Media.publish(app, path));
+    }
+
+    /** Open a downloaded song with whatever app handles that kind of audio. */
+    public static void openFile(String path) {
+        main.post(() -> Media.open(app, path));
+    }
+
     /** Forget the WebView's session (sign-out, and right after a sign-in). */
     public static void clearCookies() {
         main.post(() -> {
