@@ -60,7 +60,7 @@ final class Media {
         ContentValues v = new ContentValues();
         v.put(MediaStore.Audio.Media.DISPLAY_NAME, name);
         v.put(MediaStore.Audio.Media.MIME_TYPE, mimeOf(path));
-        v.put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/ytm-rs");
+        v.put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/Descargas");
         // Pending: the file isn't in the library until the bytes are all written.
         v.put(MediaStore.Audio.Media.IS_PENDING, 1);
         Uri item = cr.insert(collection, v);
