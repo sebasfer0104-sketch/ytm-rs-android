@@ -62,10 +62,11 @@ without it. In GitHub Actions, set `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PAS
 ## Downloads
 
 - A song is saved to the app's own folder (`files/Music/ytm-rs`) and a copy is published
-  to the device's music library (`MediaStore`, `Music/ytm-rs`), so it shows up in any
+  to the device's music library (`MediaStore`, `Music/Descargas`), so it shows up in any
   music player. The app keeps its own copy: it plays the song from there, offline.
-- The folder can't be picked: Android gives an app no shared folder to write in without
-  the system's own file picker, and the library is where the user sees the songs anyway.
+- The library folder is a constant, not a setting: Android gives an app no shared folder to
+  write in without the system's own file picker, and the library is where the user sees the
+  songs anyway. To change it, edit `RELATIVE_PATH` in `Media.java` and rebuild.
   `Media.java` does the publishing; `Bridge.publishFile` and `Bridge.openFile` are what
   Rust calls.
 - A song that only plays through yt-dlp (it needs a signed-in player the app doesn't
