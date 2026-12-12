@@ -36,7 +36,9 @@ Everything from the latest **ytm-rs** adapted for Android:
 - **Multi-language UI:** Full localization support from upstream `locales/`.
 - **Touch-first phone layout:** Bottom navigation tabs + mini player, full-screen Now playing with swipe gestures, system Back button support, and safe-area inset handling (status bar, cutout, keyboard).
 
-Desktop-only features left out on purpose on Android: themes beyond the default look, music videos and animated covers (CPU H.264 decoding), local uploads and downloads, Spotify import, Discord Rich Presence, AirPlay/Chromecast casting, global keyboard shortcuts, mini player window, and desktop auto-update.
+Desktop-only features left out on purpose on Android: themes beyond the default look, music videos and animated covers (CPU H.264 decoding), local uploads, Spotify import, Discord Rich Presence, AirPlay/Chromecast casting, global keyboard shortcuts, mini player window, and desktop auto-update.
+
+Downloads work on Android: a song is saved to the app's own folder and published to the device's music library (MediaStore), so it shows up in any music player.
 
 ## Install
 
