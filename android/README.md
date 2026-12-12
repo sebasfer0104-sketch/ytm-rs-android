@@ -56,5 +56,17 @@ without it. In GitHub Actions, set `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PAS
 - Swiping the app away from Recents ends it, music included: winit can make only one
   event loop per process, so the Rust side can't start over without a new process.
 - Desktop-only features are omitted on Android: themes beyond the default, music videos,
-  uploads and downloads, Spotify import, Discord Rich Presence, AirPlay/Chromecast
-  casting, global keyboard shortcuts, mini player, and auto-update.
+  uploads, Spotify import, Discord Rich Presence, AirPlay/Chromecast casting, global
+  keyboard shortcuts, mini player, and auto-update.
+
+## Downloads
+
+- A song is saved to the app's own folder (`files/Music/ytm-rs`) and a copy is published
+  to the device's music library (`MediaStore`, `Music/ytm-rs`), so it shows up in any
+  music player. The app keeps its own copy: it plays the song from there, offline.
+- The folder can't be picked: Android gives an app no shared folder to write in without
+  the system's own file picker, and the library is where the user sees the songs anyway.
+  `Media.java` does the publishing; `Bridge.publishFile` and `Bridge.openFile` are what
+  Rust calls.
+- A song that only plays through yt-dlp (it needs a signed-in player the app doesn't
+  have on a phone) says so instead of failing quietly.
